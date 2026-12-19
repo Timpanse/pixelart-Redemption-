@@ -12,7 +12,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:12p
 h1{font-size:clamp(20px,3vw,30px);margin:0;color:#e7c68a;letter-spacing:2px}.sub{font-size:12px;color:#a99470}
 main{display:grid;grid-template-columns:minmax(0,1fr) 260px}
 .stage{position:relative;background:#17130f;min-width:0}
-canvas{display:block;width:100%;height:auto;image-rendering:auto;cursor:crosshair}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair}
 .hint{position:absolute;left:12px;top:10px;padding:5px 8px;background:#17130dcc;border:1px solid #a17b48;color:#e7c68a;font-size:12px;pointer-events:none}
 aside{padding:16px;border-left:1px solid #6c5134;background:#282018}
 h2{font-size:15px;color:#d7a85a;text-transform:uppercase;letter-spacing:1.5px;margin:2px 0 10px}
@@ -32,7 +32,7 @@ footer{padding:10px 16px;border-top:1px solid #6c5134;color:#9e8a69;font-size:12
 <footer><span>Ein kleines, eigenständiges Browser-Abenteuer</span><span id="status">Mercy Creek · Abenddämmerung</span></footer>
 </div>
 <script>
-const c=document.getElementById('scene'),x=c.getContext('2d');x.imageSmoothingEnabled=true;x.scale(1.5,1.5);
+const c=document.getElementById('scene'),x=c.getContext('2d');x.imageSmoothingEnabled=false;x.scale(1.5,1.5);
 const palette={sky:'#bd7650',sun:'#efbd75',far:'#744c3c',hill:'#553b32',wood:'#765039',dark:'#30251f',light:'#c89b62',sand:'#b58a58',shadow:'#241e1a',green:'#596044'};
 function rect(a,b,w,h,col){x.fillStyle=col;x.fillRect(a,b,w,h)}
 function line(points,col){x.strokeStyle=col;x.lineWidth=2;x.beginPath();points.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()}
@@ -113,6 +113,32 @@ function draw(){
  rect(119,276,12,2,'#e6bb78');rect(535,296,22,2,'#e6bb78');
 }
 draw();
+// 16-bit finish: restrained palette grading, crisp pixel clusters and warm rim light.
+(function finish16Bit(){
+  x.save();
+  // Subtle warm/cool color separation across the scene.
+  const grade=x.createLinearGradient(0,0,640,400);
+  grade.addColorStop(0,'#30244a22');
+  grade.addColorStop(.48,'#f2a45a08');
+  grade.addColorStop(1,'#182c3828');
+  x.fillStyle=grade;x.fillRect(0,0,640,400);
+  // Fine, deliberately clustered pixel texture (kept low contrast).
+  for(let y=8;y<398;y+=4){
+    for(let xx=((y/4)%2)*2;xx<638;xx+=4){
+      const n=(xx*13+y*7)%29;
+      if(n===0||n===7){x.fillStyle=n===0?'#f4c58a16':'#211b2530';x.fillRect(xx,y,2,2);}
+    }
+  }
+  // Small reflected highlights make wood, roof edges and props read more clearly.
+  x.globalAlpha=.34;
+  x.fillStyle='#f0c58a';
+  [[47,181,155,2],[414,197,170,2],[43,199,3,84],[203,199,3,83],
+   [412,215,171,2],[236,282,30,2],[344,278,18,2]].forEach(([a,b,w,h])=>x.fillRect(a,b,w,h));
+  x.globalAlpha=.18;
+  x.fillStyle='#9bb4a0';
+  [[0,248,640,2],[0,252,640,1]].forEach(([a,b,w,h])=>x.fillRect(a,b,w,h));
+  x.restore();
+})();
 const state={items:[],note:false,door:false,horse:false,ending:false};
 const story=document.getElementById('story'),actions=document.getElementById('actions'),inventory=document.getElementById('inventory');
 function say(t,opts=[]){story.textContent=t;actions.innerHTML='';opts.forEach(o=>{const b=document.createElement('button');b.textContent=o.label;b.onclick=o.run;actions.appendChild(b)})}
